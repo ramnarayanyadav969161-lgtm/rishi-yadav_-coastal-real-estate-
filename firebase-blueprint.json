@@ -1,0 +1,294 @@
+{
+  "entities": {
+    "Property": {
+      "title": "Property",
+      "description": "A luxury coastal real estate listing managed by the admin and publicly browsable.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique document ID matching the Firestore path ID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Property listing headline."
+        },
+        "location": {
+          "type": "string",
+          "enum": ["Santa Monica", "Barbara"],
+          "description": "Primary coastal market."
+        },
+        "address": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200,
+          "description": "Street address of the property."
+        },
+        "neighborhood": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Neighborhood or enclave name."
+        },
+        "price": {
+          "type": "number",
+          "description": "Asking price in USD."
+        },
+        "priceFormatted": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Formatted USD display string."
+        },
+        "beds": {
+          "type": "number",
+          "description": "Number of bedrooms."
+        },
+        "baths": {
+          "type": "number",
+          "description": "Number of bathrooms."
+        },
+        "garage": {
+          "type": "number",
+          "description": "Number of garage parking spaces."
+        },
+        "sqft": {
+          "type": "number",
+          "description": "Interior living area in square feet."
+        },
+        "lotSize": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Lot acreage or square footage label."
+        },
+        "yearBuilt": {
+          "type": "number",
+          "description": "Year the property was built."
+        },
+        "propertyType": {
+          "type": "string",
+          "enum": [
+            "Modern Villa",
+            "Oceanfront Estate",
+            "Spanish Revival",
+            "Penthouse",
+            "Architectural Masterpiece",
+            "Coastal Contemporary"
+          ],
+          "description": "Architectural category."
+        },
+        "images": {
+          "type": "array",
+          "description": "Ordered list of HTTPS or relative photo URLs (1 to 12 images)."
+        },
+        "features": {
+          "type": "array",
+          "description": "List of amenity highlight strings (0 to 20 items)."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Full editorial narrative of the estate."
+        },
+        "isTrophyShowcase": {
+          "type": "boolean",
+          "description": "Whether the estate appears in the homepage Trophy Showcase carousel."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Active", "Under Offer", "Exclusive", "Off-Market"],
+          "description": "Market availability status."
+        },
+        "virtualTourAvailable": {
+          "type": "boolean",
+          "description": "Whether a virtual tour is available."
+        },
+        "pool": {
+          "type": "boolean",
+          "description": "Whether the estate has a pool."
+        },
+        "oceanView": {
+          "type": "boolean",
+          "description": "Whether the estate has ocean views."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set once on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated on every modification."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "location",
+        "address",
+        "neighborhood",
+        "price",
+        "priceFormatted",
+        "beds",
+        "baths",
+        "garage",
+        "sqft",
+        "lotSize",
+        "yearBuilt",
+        "propertyType",
+        "images",
+        "features",
+        "description",
+        "isTrophyShowcase",
+        "status",
+        "virtualTourAvailable",
+        "pool",
+        "oceanView",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "A private client property or viewing inquiry with PII isolation and Pending/Confirmed workflow.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique inquiry document ID matching the path ID."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of the authenticated user who submitted the inquiry."
+        },
+        "userEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Verified email address of the submitting user."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Full name of the inquirer."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 40,
+          "description": "Contact phone or WhatsApp number."
+        },
+        "propertyId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^$|^[a-zA-Z0-9_\\-]+$",
+          "description": "Optional Firestore property ID if inquiring about a persisted listing."
+        },
+        "propertyTitle": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Display title of the property or 'General Advisory Inquiry'."
+        },
+        "preferredDate": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Preferred showing date or timeframe."
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Client inquiry notes and questions."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Confirmed"],
+          "description": "Workflow state controlled by the admin."
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional response note from the admin shown to the inquirer."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set once on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated on every modification."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userEmail",
+        "name",
+        "phone",
+        "propertyId",
+        "propertyTitle",
+        "preferredDate",
+        "message",
+        "status",
+        "adminNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted server-managed admin allowlist document keyed by user UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of the administrator."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Email address of the administrator."
+        }
+      },
+      "required": ["uid", "email"]
+    }
+  },
+  "firestore": {
+    "/properties/{propertyId}": {
+      "schema": {
+        "$ref": "#/entities/Property"
+      },
+      "description": "Publicly readable catalog of luxury coastal estates; writable exclusively by verified admins."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": {
+        "$ref": "#/entities/Inquiry"
+      },
+      "description": "Client inquiries containing PII; readable by the submitting owner or admin, created by verified signed-in users with status Pending, confirmed/managed by admin."
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminRecord"
+      },
+      "description": "Admin role registry; read restricted to self or admin, client writes completely denied."
+    }
+  }
+}

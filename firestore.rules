@@ -1,0 +1,216 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny everything unless explicitly allowed below.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Global Security Primitives ----------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUid(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    // Bootstrapped owner email (verified strictly against email_verified == true)
+    // plus optional trusted server-managed /admins/{uid} registry.
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'ramnarayanyadav969161@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isSafeUrl(url) {
+      return url is string
+        && url.size() >= 1
+        && url.size() <= 2048
+        && (
+          url.matches('^https://.*') ||
+          url.matches('^http://.*') ||
+          url.matches('^/assets/.*')
+        );
+    }
+
+    // ---------- Entity Validation Blueprints ----------
+    function isValidProperty(data, docId) {
+      return data.keys().hasAll([
+          'id', 'title', 'location', 'address', 'neighborhood',
+          'price', 'priceFormatted', 'beds', 'baths', 'garage',
+          'sqft', 'lotSize', 'yearBuilt', 'propertyType', 'images',
+          'features', 'description', 'isTrophyShowcase', 'status',
+          'virtualTourAvailable', 'pool', 'oceanView', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'location', 'address', 'neighborhood',
+          'price', 'priceFormatted', 'beds', 'baths', 'garage',
+          'sqft', 'lotSize', 'yearBuilt', 'propertyType', 'images',
+          'features', 'description', 'isTrophyShowcase', 'status',
+          'virtualTourAvailable', 'pool', 'oceanView', 'createdAt', 'updatedAt'
+        ])
+        && data.id == docId
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.location in ['Santa Monica', 'Barbara']
+        && data.address is string && data.address.size() >= 2 && data.address.size() <= 200
+        && data.neighborhood is string && data.neighborhood.size() >= 1 && data.neighborhood.size() <= 120
+        && data.price is number && data.price >= 0 && data.price <= 1000000000
+        && data.priceFormatted is string && data.priceFormatted.size() >= 1 && data.priceFormatted.size() <= 40
+        && data.beds is number && data.beds >= 0 && data.beds <= 50
+        && data.baths is number && data.baths >= 0 && data.baths <= 50
+        && data.garage is number && data.garage >= 0 && data.garage <= 30
+        && data.sqft is number && data.sqft >= 0 && data.sqft <= 200000
+        && data.lotSize is string && data.lotSize.size() >= 1 && data.lotSize.size() <= 60
+        && data.yearBuilt is number && data.yearBuilt >= 1800 && data.yearBuilt <= 2100
+        && data.propertyType in [
+          'Modern Villa',
+          'Oceanfront Estate',
+          'Spanish Revival',
+          'Penthouse',
+          'Architectural Masterpiece',
+          'Coastal Contemporary'
+        ]
+        && data.images is list && data.images.size() >= 1 && data.images.size() <= 12
+        && isSafeUrl(data.images[0])
+        && data.features is list && data.features.size() <= 20
+        && (data.features.size() == 0 || (data.features[0] is string && data.features[0].size() <= 120))
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 2000
+        && data.isTrophyShowcase is bool
+        && data.status in ['Active', 'Under Offer', 'Exclusive', 'Off-Market']
+        && data.virtualTourAvailable is bool
+        && data.pool is bool
+        && data.oceanView is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInquiry(data, docId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'userEmail', 'name', 'phone',
+          'propertyId', 'propertyTitle', 'preferredDate', 'message',
+          'status', 'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'userEmail', 'name', 'phone',
+          'propertyId', 'propertyTitle', 'preferredDate', 'message',
+          'status', 'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && data.id == docId
+        && isValidId(data.id)
+        && isValidUid(data.userId)
+        && data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 160
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 40
+        && data.propertyId is string && data.propertyId.size() <= 64 && data.propertyId.matches('^$|^[a-zA-Z0-9_\\-]+$')
+        && data.propertyTitle is string && data.propertyTitle.size() <= 160
+        && data.preferredDate is string && data.preferredDate.size() <= 60
+        && data.message is string && data.message.size() <= 1500
+        && data.status in ['Pending', 'Confirmed']
+        && data.adminNote is string && data.adminNote.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------- 1. /properties/{propertyId} ----------
+    // Public luxury catalog (no PII); writes strictly restricted to verified admins.
+    match /properties/{propertyId} {
+      allow get: if isValidId(propertyId);
+      allow list: if true;
+
+      allow create: if isAdmin()
+        && isValidId(propertyId)
+        && isValidProperty(incoming(), propertyId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(propertyId)
+        && isValidProperty(incoming(), propertyId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'location', 'address', 'neighborhood',
+          'price', 'priceFormatted', 'beds', 'baths', 'garage',
+          'sqft', 'lotSize', 'yearBuilt', 'propertyType', 'images',
+          'features', 'description', 'isTrophyShowcase', 'status',
+          'virtualTourAvailable', 'pool', 'oceanView', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(propertyId);
+    }
+
+    // ---------- 2. /inquiries/{inquiryId} ----------
+    // Contains client PII. Strictly isolated to owner or admin.
+    match /inquiries/{inquiryId} {
+      allow get: if isVerifiedUser()
+        && isValidId(inquiryId)
+        && (existing().userId == request.auth.uid || isAdmin());
+
+      allow list: if isVerifiedUser()
+        && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(inquiryId)
+        && isValidInquiry(incoming(), inquiryId)
+        && incoming().userId == request.auth.uid
+        && incoming().userEmail == request.auth.token.email
+        && incoming().status == 'Pending'
+        && incoming().adminNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          incoming().propertyId == '' ||
+          exists(/databases/$(database)/documents/properties/$(incoming().propertyId))
+        );
+
+      // Action-based update: only admins may confirm/revert inquiry status & add adminNote.
+      allow update: if isAdmin()
+        && isValidId(inquiryId)
+        && isValidInquiry(incoming(), inquiryId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().userEmail == existing().userEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(inquiryId)
+        && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // ---------- 3. /admins/{adminId} ----------
+    // Read-only self check or admin read. Client writes unconditionally denied.
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser()
+        && isValidUid(adminId)
+        && (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+  }
+}

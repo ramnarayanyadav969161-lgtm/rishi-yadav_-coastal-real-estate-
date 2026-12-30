@@ -1,0 +1,6 @@
+{
+  "name": "Rishi Yadav - Luxury Coastal Real Estate",
+  "description": "High-end coastal California real estate advisory in Santa Monica and Barbara featuring 30 exclusive estates and an interactive AI luxury receptionist.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
